@@ -206,4 +206,14 @@ class EngineUpgradeTest {
         assertEquals("مشروع رعب قديم", migrated.projectName)
         assertEquals("PS1_HORROR", migrated.environment.stylePreset)
     }
+
+    @Test
+    fun googleServices_generatesDefaultWebClientIdResolvedSafely() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val clientId = com.example.ui.resolveDefaultWebClientId(context)
+        assertTrue(
+            "Expected Google Services to generate default_web_client_id from google-services.json",
+            clientId != null && clientId.endsWith(".apps.googleusercontent.com")
+        )
+    }
 }

@@ -112,6 +112,18 @@ private tailrec fun Context?.findActivity(): Activity? = when (this) {
     else -> null
 }
 
+internal fun resolveDefaultWebClientId(context: Context): String? {
+    val resId = context.resources.getIdentifier(
+        "default_web_client_id",
+        "string",
+        context.packageName
+    )
+    if (resId == 0) return null
+    return runCatching { context.getString(resId) }
+        .getOrNull()
+        ?.takeIf { it.isNotBlank() }
+}
+
 fun attemptAutoSignIn(
     context: Context,
     credentialManager: CredentialManager,
@@ -127,9 +139,7 @@ fun attemptAutoSignIn(
         onUnauthenticated()
         return
     }
-    val clientId = try {
-        context.getString(R.string.default_web_client_id)
-    } catch (_: Exception) {
+    val clientId = resolveDefaultWebClientId(context) ?: run {
         onUnauthenticated()
         return
     }
@@ -172,10 +182,8 @@ fun onGoogleSignInClicked(
         onAuthError("تعذر فتح نافذة تسجيل الدخول بدون Activity.")
         return
     }
-    val clientId = try {
-        context.getString(R.string.default_web_client_id)
-    } catch (_: Exception) {
-        onAuthError("إعدادات Google Sign-In ناقصة (default_web_client_id).")
+    val clientId = resolveDefaultWebClientId(context) ?: run {
+        onAuthError("إعدادات Google Sign-In ناقصة: أضف google-services.json لتوليد default_web_client_id.")
         return
     }
     val signInOption = GetSignInWithGoogleOption.Builder(serverClientId = clientId).build()

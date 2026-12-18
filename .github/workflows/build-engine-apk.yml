@@ -55,9 +55,13 @@ jobs:
         shell: bash
         env:
           GEMINI_API_KEY_SECRET: ${{ secrets.GEMINI_API_KEY }}
+          GOOGLE_SERVICES_JSON_RAW: ${{ secrets.GOOGLE_SERVICES_JSON }}
           GOOGLE_SERVICES_JSON_B64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
+          DEBUG_KEYSTORE_B64: ${{ secrets.DEBUG_KEYSTORE_BASE64 }}
         run: |
-          if [ -s debug.keystore.base64 ]; then
+          if [ -n "$DEBUG_KEYSTORE_B64" ]; then
+            echo "$DEBUG_KEYSTORE_B64" | base64 -d > debug.keystore
+          elif [ -s debug.keystore.base64 ]; then
             base64 -d debug.keystore.base64 > debug.keystore
           fi
           if [ ! -s debug.keystore ]; then
@@ -72,20 +76,33 @@ jobs:
               -validity 10000 \
               -dname "CN=Android Debug,O=Android,C=US"
           fi
-          ls -lh debug.keystore
+          echo "=== Debug Keystore SHA-1 (add to Firebase Console if using new keystore) ==="
+          keytool -list -v -keystore debug.keystore -storepass android | grep -E "SHA1:|SHA256:" || true
+
           if [ ! -f .env ]; then
             touch .env
           fi
           if [ -n "$GEMINI_API_KEY_SECRET" ]; then
             echo "GEMINI_API_KEY=$GEMINI_API_KEY_SECRET" > .env
           fi
-          if [ -n "$GOOGLE_SERVICES_JSON_B64" ] && [ ! -f app/google-services.json ]; then
+
+          if [ -n "$GOOGLE_SERVICES_JSON_RAW" ]; then
+            printf '%s\n' "$GOOGLE_SERVICES_JSON_RAW" > app/google-services.json
+          elif [ -n "$GOOGLE_SERVICES_JSON_B64" ]; then
             echo "$GOOGLE_SERVICES_JSON_B64" | base64 -d > app/google-services.json
+          fi
+
+          if [ ! -s app/google-services.json ]; then
+            echo "::warning::app/google-services.json is missing. Add GOOGLE_SERVICES_JSON or GOOGLE_SERVICES_JSON_BASE64 in GitHub Secrets so default_web_client_id and Firebase Sign-In work inside the APK."
+          else
+            echo "Found app/google-services.json; Google Services plugin will generate default_web_client_id."
           fi
           chmod +x gradlew
 
       - name: Build Engine Debug APK
-        run: ./gradlew :app:assembleDebug --no-daemon
+        run: |
+          ./gradlew :app:assembleDebug --no-daemon
+          ls -lh app/build/outputs/apk/debug/*.apk
 
       - name: Upload Debug APK Artifact
         uses: actions/upload-artifact@v4
