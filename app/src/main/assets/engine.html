@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>micro engine 3D</title>
+  <style>
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      overflow: hidden; background: #0c1220; color: #f3efea;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+    #viewport-wrap {
+      position: relative; width: 100%; height: 100%;
+      overflow: hidden; background: #0c1220;
+    }
+    canvas {
+      display: block; width: 100% !important; height: 100% !important;
+      touch-action: none;
+    }
+    canvas.ps1-pixelated {
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+    #crt-scanlines {
+      position: absolute; inset: 0; pointer-events: none; z-index: 6;
+      background:
+        repeating-linear-gradient(
+          0deg,
+          rgba(0, 0, 0, 0.16) 0px,
+          rgba(0, 0, 0, 0.16) 1px,
+          transparent 1px,
+          transparent 3px
+        ),
+        radial-gradient(circle at center, transparent 52%, rgba(0,0,0,0.68) 100%);
+      display: none;
+    }
+    #jumpscare-flash {
+      position: absolute; inset: 0; pointer-events: none; z-index: 25;
+      background: rgba(210, 18, 28, 0.55); opacity: 0;
+      transition: opacity 0.12s ease-out;
+    }
+    #hud-status {
+      position: absolute; top: 10px; right: 10px; z-index: 12;
+      background: rgba(12, 14, 20, 0.82); border: 1px solid rgba(255,255,255,0.16);
+      border-radius: 8px; padding: 5px 10px; font-size: 11px; color: #d5dbe8;
+      pointer-events: none;
+    }
+    #quest-hud {
+      position: absolute; top: 44px; right: 10px; z-index: 12;
+      background: rgba(10, 14, 22, 0.84); border: 1px solid rgba(0, 230, 118, 0.35);
+      border-radius: 10px; padding: 8px 12px; font-size: 11px; color: #f3efea;
+      pointer-events: none; display: none; max-width: 240px;
+      line-height: 1.45;
+    }
+    #subtitle-box {
+      position: absolute; bottom: 88px; left: 50%; transform: translateX(-50%);
+      z-index: 18; max-width: 86%; padding: 8px 16px; border-radius: 8px;
+      background: rgba(8, 10, 14, 0.88); border: 1px solid #00E676;
+      color: #f3efea; font-size: 14px; font-weight: 700; text-align: center;
+      display: none; pointer-events: none;
+    }
+    #edit-nav-pad {
+      position: absolute; bottom: 12px; left: 12px; z-index: 15;
+      display: flex; align-items: center; gap: 4px;
+      background: rgba(12, 14, 20, 0.78); border: 1px solid rgba(255,255,255,0.16);
+      border-radius: 12px; padding: 4px;
+    }
+    .nav-pill-btn {
+      min-width: 38px; min-height: 38px; padding: 0 8px; border-radius: 8px;
+      border: 1px solid rgba(255,255,255,0.14); background: rgba(24,28,38,0.92);
+      color: #f3efea; font-size: 13px; font-weight: 700; cursor: pointer;
+    }
+    #play-controls {
+      position: absolute; inset: 0; z-index: 14; pointer-events: none; display: none;
+    }
+    #look-zone {
+      position: absolute; inset: 0; z-index: 1;
+      pointer-events: auto; touch-action: none;
+    }
+    #joystick-zone {
+      position: absolute; bottom: 18px; left: 18px; width: 112px; height: 112px;
+      z-index: 3; border-radius: 50%; border: 2px solid rgba(243,239,234,0.34);
+      background: rgba(15,18,26,0.48); pointer-events: auto; touch-action: none;
+    }
+    #joystick-knob {
+      position: absolute; left: 50%; top: 50%; width: 42px; height: 42px;
+      margin-left: -21px; margin-top: -21px; border-radius: 50%;
+      background: rgba(0,230,118,0.88); border: 2px solid #fff;
+      pointer-events: none;
+    }
+    #play-actions {
+      position: absolute; bottom: 20px; right: 16px; display: flex; gap: 8px;
+      z-index: 3; pointer-events: auto; flex-wrap: wrap; justify-content: flex-end;
+    }
+    .hud-btn {
+      min-width: 48px; min-height: 48px; padding: 0 12px; border-radius: 12px;
+      border: 1px solid rgba(255,255,255,0.22); background: rgba(14,16,24,0.86);
+      color: #f3efea; font-size: 12px; font-weight: 700; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+    .hud-btn.active { border-color: #ffb300; color: #ffb300; }
+    #crosshair {
+      position: absolute; left: 50%; top: 50%; width: 8px; height: 8px;
+      margin-left: -4px; margin-top: -4px; border-radius: 50%;
+      background: rgba(255,255,255,0.75); pointer-events: none; z-index: 11;
+      display: none;
+    }
+    #menu-overlay {
+      position: absolute; inset: 0; z-index: 30; display: none;
+      align-items: center; justify-content: center; padding: 20px;
+      backdrop-filter: blur(5px);
+    }
+    .menu-card {
+      width: min(360px, 92%); border-radius: 14px; padding: 20px;
+      border: 2px solid #00E676; text-align: center;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.75);
+    }
+    .menu-title { font-size: 24px; font-weight: 800; margin: 0 0 6px; }
+    .menu-sub { font-size: 13px; opacity: 0.82; margin: 0 0 18px; }
+    .menu-btns { display: flex; flex-direction: column; gap: 10px; }
+    .menu-btn {
+      min-height: 48px; border: none; border-radius: 10px; padding: 10px 16px;
+      font-size: 14px; font-weight: 700; cursor: pointer;
+    }
+    #custom-html-slot { position: absolute; inset: 0; pointer-events: none; z-index: 16; }
+    #loader-banner {
+      position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+      background: #090a0e; color: #f3efea; z-index: 50; font-size: 13px; text-align: center; padding: 16px;
+      transition: opacity 0.2s ease;
+    }
+  </style>
+</head>
+<body>
+<div id="viewport-wrap">
+  <div id="loader-banner">جاري تشغيل محرك العرض ثلاثي الأبعاد...</div>
+  <div id="crt-scanlines"></div>
+  <div id="jumpscare-flash"></div>
+  <div id="hud-status">وضع التحرير • 3D</div>
+  <div id="quest-hud"></div>
+  <div id="crosshair"></div>
+  <div id="subtitle-box"></div>
+  <div id="custom-html-slot"></div>
+
+  <div id="edit-nav-pad">
+    <button class="nav-pill-btn" type="button" data-nav="fwd" title="تقدم">▲</button>
+    <button class="nav-pill-btn" type="button" data-nav="back" title="تراجع">▼</button>
+    <button class="nav-pill-btn" type="button" data-nav="left" title="يسار">◀</button>
+    <button class="nav-pill-btn" type="button" data-nav="right" title="يمين">▶</button>
+    <button class="nav-pill-btn" type="button" data-nav="reset" title="توسيط">⌖</button>
+  </div>
+
+  <div id="play-controls">
+    <div id="look-zone"></div>
+    <div id="joystick-zone"><div id="joystick-knob"></div></div>
+    <div id="play-actions">
+      <button id="btn-jump" class="hud-btn" type="button">قفز</button>
+      <button id="btn-flashlight" class="hud-btn active" type="button">كشاف</button>
+      <button id="btn-interact" class="hud-btn" type="button">تفاعل</button>
+      <button id="btn-pause" class="hud-btn" type="button">إيقاف</button>
+    </div>
+  </div>
+
+  <div id="menu-overlay">
+    <div class="menu-card" id="menu-card">
+      <h2 class="menu-title" id="menu-title"></h2>
+      <p class="menu-sub" id="menu-sub"></p>
+      <div class="menu-btns" id="menu-btns"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Offline Bundled Three.js Vendor Suite -->
+<script src="./vendor/three.min.js"></script>
+<script src="./vendor/OrbitControls.js"></script>
+<script src="./vendor/TransformControls.js"></script>
+<script src="./vendor/GLTFExporter.js"></script>
+<script src="./vendor/GLTFLoader.js"></script>
+
+<!-- Modular Micro Engine Runtime -->
+<script src="./runtime/performance.js"></script>
+<script src="./runtime/graphics.js"></script>
+<script src="./runtime/audio.js"></script>
+<script src="./runtime/engine-runtime.js"></script>
+
+<script>
+(function() {
+  var loader = document.getElementById('loader-banner');
+  try {
+    if (window.MicroEngineRuntime) {
+      window.MicroEngineRuntime.boot({ standalone: false });
+      if (loader) loader.style.display = 'none';
+    } else {
+      if (loader) loader.textContent = 'تعذر العثور على وحدة تشغيل المحرك';
+    }
+  } catch (e) {
+    if (loader) loader.textContent = 'خطأ في تشغيل المحرك: ' + (e.message || e);
+    try {
+      if (window.AndroidBridge && window.AndroidBridge.onEngineError) {
+        window.AndroidBridge.onEngineError(String(e));
+      }
+    } catch (ignored) {}
+  }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+{
+  "name": "micro engine",
+  "description": "محرك ألعاب 3D شامل بواجهة عربية RTL مع مساعد Gemini مدمج (4 نماذج وأوضاع عمل ذكية)، محرر مشاهد وأداء موحد، مصنع نماذج 3D، محرر قوائم، باحث أصول، وتصدير APK ومشاريع منظمة لخمس منصات.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

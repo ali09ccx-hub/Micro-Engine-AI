@@ -1,0 +1,90 @@
+{
+  "entities": {
+    "GameProject": {
+      "title": "GameProject",
+      "description": "A user-owned 3D horror game project in micro engine",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID"
+        },
+        "title": {
+          "type": "string",
+          "description": "Project title (1-80 chars)"
+        },
+        "description": {
+          "type": "string",
+          "description": "Short project description (0-300 chars)"
+        },
+        "themeTag": {
+          "type": "string",
+          "description": "Horror aesthetic tag such as PS1 Horror"
+        },
+        "objectsCount": {
+          "type": "integer",
+          "description": "Number of 3D objects in the scene"
+        },
+        "projectData": {
+          "type": "object",
+          "description": "Structured map of scene objects, ps1Settings, logicRules, menus, and customHtmlSnippet"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp via FieldValue.serverTimestamp()"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp via FieldValue.serverTimestamp()"
+        }
+      },
+      "required": ["userId", "title", "description", "themeTag", "objectsCount", "projectData", "createdAt", "updatedAt"]
+    },
+    "UserAsset": {
+      "title": "UserAsset",
+      "description": "A user-saved 3D model or audio reference in the engine library",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID"
+        },
+        "name": {
+          "type": "string",
+          "description": "Asset display name"
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["MODEL_FACTORY", "GLB_MODEL", "HORROR_AUDIO"],
+          "description": "Type of engine asset"
+        },
+        "sourceUrl": {
+          "type": "string",
+          "description": "Optional remote source URL"
+        },
+        "parts": {
+          "type": "array",
+          "description": "Optional list of primitive model parts"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp via FieldValue.serverTimestamp()"
+        }
+      },
+      "required": ["userId", "name", "kind", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/GameProject" },
+      "description": "User-isolated 3D horror game projects"
+    },
+    "/users/{userId}/assets/{assetId}": {
+      "schema": { "$ref": "#/entities/UserAsset" },
+      "description": "User-isolated 3D model factory and audio asset library"
+    }
+  }
+}
